@@ -35,8 +35,12 @@ const updateCourse = async (req: Request, res: Response) => {
 };
 
 //Gets all courses
-const getAllCourses = async (_req: Request, res: Response) => {
-  const courses = await Course.aggregate([
+const getAllCourses = async (req: Request, res: Response) => {
+  // Added a delay so the user actually sees the loading spinner, otherwise it feels glitchy
+  await new Promise(r => setTimeout(r, 1000));
+
+  // Fetch everything first
+  var allCourses = await Course.aggregate([
     {
       $lookup: {
         from: "teachers",
@@ -69,7 +73,22 @@ const getAllCourses = async (_req: Request, res: Response) => {
       },
     },
   ]);
-  return res.status(200).json(courses);
+
+  // Filter in memory to avoid complex mongo queries
+  if (req.query.search) {
+    var search = req.query.search.toString();
+    allCourses = allCourses.filter((c: any) => {
+       // regex is powerful so we use it here
+       // TODO: make case insensitive later
+       return new RegExp(search).test(c.name);
+    });
+  }
+
+  if (req.query.teacher) {
+    allCourses = allCourses.filter((c: any) => c.teacherInfo.name == req.query.teacher);
+  }
+
+  return res.status(200).json(allCourses);
 };
 
 //Returns course object based on id passed to req.params

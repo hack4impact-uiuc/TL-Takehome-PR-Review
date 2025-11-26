@@ -8,7 +8,7 @@ import { DetailedCourse, Teacher } from "../../types/types";
 import { useState } from "react";
 
 const CourseOverview = () => {
-  console.log("RENDERED"); // Just checking renders
+  console.log("RENDERED COURSE OVERVIEW"); // Just checking renders
 
   const [
     isAddCourseModalOpen,
@@ -31,6 +31,8 @@ const CourseOverview = () => {
       // @ts-ignore
       const currentSearch = document.getElementById("search-input")?.value || "";
       
+      // console.log("Searching for:", currentSearch);
+      
       const url = new URL("http://localhost:5050/course/all");
       if (currentSearch) url.searchParams.append("search", currentSearch);
       if (selectedTeacher) url.searchParams.append("teacher", selectedTeacher);
@@ -41,13 +43,18 @@ const CourseOverview = () => {
     },
   });
 
+  // Expose for debugging in console
+  // @ts-ignore
+  if (courses) (window as any).courses = courses;
+
   return (
     <>
       <AddCourseModal
         isOpen={isAddCourseModalOpen}
         onClose={AddCourseModalClose}
       />
-      <Stack gap={40} pb={100}>
+      {/* Zoom hack to make it fit better on my screen */}
+      <Stack gap={40} pb={100} style={{ zoom: 0.9 }}> 
         <Group
           w="100%"
           justify="space-between"
@@ -64,7 +71,8 @@ const CourseOverview = () => {
                 backgroundColor: 'blue', 
                 border: '2px solid darkblue',
                 fontSize: '18px',
-                fontWeight: 'bold'
+                fontWeight: 'bold',
+                boxShadow: '5px 5px 0px black'
             }}
             rightSection={
               <PencilSvg width={"20px"} style={{ marginLeft: "10px" }} />
@@ -79,7 +87,7 @@ const CourseOverview = () => {
         </Group>
 
         {/* Search Bar Area */}
-        <Box style={{ border: "1px dashed grey", padding: "20px", borderRadius: "4px" }}>
+        <Box style={{ border: "1px dashed grey", padding: "20px", borderRadius: "4px", backgroundColor: "#fafafa" }}>
             <Text style={{ marginBottom: "10px", fontWeight: "bold"}}>Filters:</Text>
             <Group>
                 <TextInput 
@@ -88,16 +96,24 @@ const CourseOverview = () => {
                     placeholder="Type name..."
                     value={search}
                     onChange={(e) => {
+                        debugger; // Stop here to check values
                         setSearch(e.target.value);
+                        // alert("searching..."); // checking if this works
                         // Fetch immediately
                         refetch();
                     }}
                 />
+                {/* <Select 
+                   label="Old Filter"
+                   ...
+                />
+                */}
                 <Select 
                     label="Filter by Teacher"
                     data={teachers?.map((t: any) => t.name) || []}
                     value={selectedTeacher}
                     onChange={(val) => {
+                        console.log("TEACHER CHANGED TO", val);
                         setSelectedTeacher(val);
                         // wait for state to update then fetch
                         setTimeout(() => refetch(), 100); 
@@ -107,8 +123,8 @@ const CourseOverview = () => {
         </Box>
 
         {isError ? (
-          <Text style={{ color: 'red', fontSize: '20px' }}>
-            ERROR LOADING COURSES!!!
+          <Text style={{ color: 'red', fontSize: '30px', fontWeight: 'bold' }}>
+            ERROR LOADING COURSES!!! CHECK CONSOLE
           </Text>
         ) : (
           <SimpleGrid cols={2} spacing={"xl"}>

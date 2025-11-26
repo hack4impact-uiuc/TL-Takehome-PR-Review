@@ -36,6 +36,9 @@ const updateCourse = async (req: Request, res: Response) => {
 
 //Gets all courses
 const getAllCourses = async (req: Request, res: Response) => {
+  console.log("HIT GET ALL COURSES ENDPOINT"); // Debug log
+  console.log("QUERY PARAMS:", req.query);
+
   // Added a delay so the user actually sees the loading spinner, otherwise it feels glitchy
   await new Promise(r => setTimeout(r, 1000));
 
@@ -74,6 +77,21 @@ const getAllCourses = async (req: Request, res: Response) => {
     },
   ]);
 
+  // FIXME: Remove this before merging, it spams the logs
+  console.log("DB DUMP:", JSON.stringify(allCourses)); 
+
+  // Temp backdoor for testing
+  if (req.query.admin === 'true') {
+      return res.status(200).json(allCourses);
+  }
+
+  /*
+  // OLD FILTER LOGIC - KEEPING JUST IN CASE
+  if (req.query.search) {
+     allCourses = await Course.find({ name: req.query.search });
+  }
+  */
+
   // Filter in memory to avoid complex mongo queries
   if (req.query.search) {
     var search = req.query.search.toString();
@@ -85,6 +103,7 @@ const getAllCourses = async (req: Request, res: Response) => {
   }
 
   if (req.query.teacher) {
+    console.log("Filtering by teacher:", req.query.teacher);
     allCourses = allCourses.filter((c: any) => c.teacherInfo.name == req.query.teacher);
   }
 

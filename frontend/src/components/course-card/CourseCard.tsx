@@ -5,6 +5,9 @@ import PencilSvg from "./../../assets/pencil.svg?react";
 import { useDisclosure } from "@mantine/hooks";
 import EditCourseModal from "../modals/edit-course-modal/EditCourseModal";
 
+// Shared accent color used by the course card icons for visual consistency.
+const COURSE_CARD_ICON_COLOR = "#5683D9";
+
 interface CourseCardProps {
   name: string;
   enrollment: number;
@@ -53,11 +56,11 @@ const CourseCard = ({
             </Button>
           </Group>
           <Group>
-            <BookSvg color="#5683D9" />
+            <BookSvg color={COURSE_CARD_ICON_COLOR} />
             <Text>{enrollment} Students</Text>
           </Group>
           <Group>
-            <UserSvg stroke="#5683D9" />
+            <UserSvg stroke={COURSE_CARD_ICON_COLOR} />
             <Text>{teacher}</Text>
           </Group>
           <Text mt="md" fz={"16px"}>

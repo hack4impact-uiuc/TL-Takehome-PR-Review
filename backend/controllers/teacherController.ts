@@ -4,7 +4,14 @@ import validateRequest from "../models/utils";
 import { Request, Response } from "express";
 import mongoose, { PipelineStage } from "mongoose";
 
-//Creates teacher object after validating that it matches schema
+const HTTP_STATUS_OK = 200;
+const HTTP_STATUS_CONFLICT = 409;
+const TEACHER_INFO_PAGE_SIZE = 10;
+
+/**
+ * Creates a new teacher document after validating the request body against the
+ * Teacher schema and confirming that no existing teacher shares the same email or name.
+ */
 const createTeacher = async (req: Request, res: Response) => {
   const validationMessage = await validateRequest(req.body, Teacher);
   if (validationMessage) {
@@ -12,29 +19,29 @@ const createTeacher = async (req: Request, res: Response) => {
   }
   const teacherEmailExist = await Teacher.findOne({ email: req.body.email });
   if (teacherEmailExist) {
-    return res.status(409).send("Teacher already exists with this email.");
+    return res.status(HTTP_STATUS_CONFLICT).send("Teacher already exists with this email.");
   }
   const teacherNameExist = await Teacher.findOne({ name: req.body.name });
   if (teacherNameExist) {
-    return res.status(422).send("Teacher already exists with this name.");
+    return res.status(HTTP_STATUS_CONFLICT).send("Teacher already exists with this name.");
   }
   const teacher = await Teacher.create(req.body);
-  return res.status(200).json(teacher);
+  return res.status(HTTP_STATUS_OK).json(teacher);
 };
 
 //Gets all teachers
 const getAllTeachers = async (_req: Request, res: Response) => {
   const teachers = await Teacher.find().sort({ dateAdded: -1 });
-  return res.status(200).json(teachers);
+  return res.status(HTTP_STATUS_OK).json(teachers);
 };
 
 //Gets all teachers, their courses in array form, and their total enrollments
 const getTeacherInfo = async (req: Request, res: Response) => {
-  const limit = 10;
+  const limit = TEACHER_INFO_PAGE_SIZE;
   const page = req.query.page || 1;
   const skip = ((page as number) - 1) * limit;
 
-  const search: PipelineStage[] = [
+  const teacherInfoPipeline: PipelineStage[] = [
     {
       $lookup: {
         from: "courses",
@@ -95,8 +102,8 @@ const getTeacherInfo = async (req: Request, res: Response) => {
       },
     },
   ];
-  const teacherInfo = await Teacher.aggregate(search).skip(skip).limit(limit);
-  const count = await Teacher.countDocuments(search);
+  const teacherInfo = await Teacher.aggregate(teacherInfoPipeline).skip(skip).limit(limit);
+  const count = await Teacher.countDocuments(teacherInfoPipeline);
   return res.status(200).json({
     teacherInfo: teacherInfo,
     totalPages: Math.ceil(count / limit),
@@ -110,7 +117,7 @@ const findById = async (req: Request, res: Response) => {
     return res.status(400).json("Invalid teacher id");
   }
   const teacher = await Teacher.findById(req.params.id);
-  return res.status(200).json(teacher);
+  return res.status(HTTP_STATUS_OK).json(teacher);
 };
 
 const TeacherController = {
